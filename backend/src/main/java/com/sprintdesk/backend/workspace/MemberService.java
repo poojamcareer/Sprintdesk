@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sprintdesk.backend.common.BadRequestException;
 import com.sprintdesk.backend.common.ForbiddenException;
 import com.sprintdesk.backend.common.ResourceNotFoundException;
+import com.sprintdesk.backend.issue.IssueRepository;
 import com.sprintdesk.backend.workspace.dto.MemberResponse;
 
 @Service
@@ -15,10 +16,14 @@ public class MemberService {
 
     private final WorkspaceMemberRepository memberRepository;
     private final WorkspaceAccessService access;
+    private final IssueRepository issueRepository;
 
-    public MemberService(WorkspaceMemberRepository memberRepository, WorkspaceAccessService access) {
+    public MemberService(WorkspaceMemberRepository memberRepository,
+                         WorkspaceAccessService access,
+                         IssueRepository issueRepository) {
         this.memberRepository = memberRepository;
         this.access = access;
+        this.issueRepository = issueRepository;
     }
 
     @Transactional
@@ -49,6 +54,7 @@ public class MemberService {
             throw new ForbiddenException("You can only remove members ranked below you");
         }
         memberRepository.delete(target);
+        issueRepository.unassignUserInWorkspace(targetUserId, workspaceId);
     }
 
     @Transactional
@@ -59,6 +65,7 @@ public class MemberService {
             throw new BadRequestException("Owners must transfer ownership (or delete the workspace) before leaving");
         }
         memberRepository.delete(member);
+        issueRepository.unassignUserInWorkspace(userId, workspaceId);
     }
 
     @Transactional
