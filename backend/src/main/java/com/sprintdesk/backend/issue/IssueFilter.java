@@ -8,6 +8,7 @@ public record IssueFilter(
         IssueType type,
         UUID assigneeId,
         boolean unassigned,
+        UUID labelId,
         String text
 ) {
 }

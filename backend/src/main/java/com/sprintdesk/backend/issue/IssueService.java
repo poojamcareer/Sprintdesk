@@ -1,7 +1,11 @@
 package com.sprintdesk.backend.issue;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -18,7 +22,11 @@ import com.sprintdesk.backend.issue.dto.AssignIssueRequest;
 import com.sprintdesk.backend.issue.dto.ChangeStatusRequest;
 import com.sprintdesk.backend.issue.dto.CreateIssueRequest;
 import com.sprintdesk.backend.issue.dto.IssueResponse;
+import com.sprintdesk.backend.issue.dto.SetLabelsRequest;
 import com.sprintdesk.backend.issue.dto.UpdateIssueRequest;
+import com.sprintdesk.backend.label.Label;
+import com.sprintdesk.backend.label.LabelRepository;
+import com.sprintdesk.backend.label.dto.LabelResponse;
 import com.sprintdesk.backend.project.Project;
 import com.sprintdesk.backend.project.ProjectRepository;
 import com.sprintdesk.backend.user.User;
@@ -39,6 +47,7 @@ public class IssueService {
     private final IssueNumberGenerator numberGenerator;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final LabelRepository labelRepository;
     private final WorkspaceMemberRepository memberRepository;
     private final WorkspaceAccessService access;
 
@@ -47,6 +56,7 @@ public class IssueService {
                         IssueNumberGenerator numberGenerator,
                         ProjectRepository projectRepository,
                         UserRepository userRepository,
+                        LabelRepository labelRepository,
                         WorkspaceMemberRepository memberRepository,
                         WorkspaceAccessService access) {
         this.issueRepository = issueRepository;
@@ -54,6 +64,7 @@ public class IssueService {
         this.numberGenerator = numberGenerator;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.labelRepository = labelRepository;
         this.memberRepository = memberRepository;
         this.access = access;
     }
@@ -152,6 +163,28 @@ public class IssueService {
     }
 
     @Transactional
+    public IssueResponse setLabels(UUID actorId, UUID workspaceId, UUID projectId, long number,
+                                   SetLabelsRequest request) {
+        access.requireRole(workspaceId, actorId, WorkspaceRole.MEMBER);
+        Project project = findWritableProject(workspaceId, projectId);
+        Issue issue = findIssue(projectId, number);
+
+        Set<UUID> requested = request.labelIds();
+        List<Label> found = requested.isEmpty()
+                ? List.of()
+                : labelRepository.findAllInWorkspaceByIds(workspaceId, requested);
+
+        // Foreign and nonexistent labels give the same answer, so nothing leaks across tenants.
+        if (found.size() != requested.size()) {
+            throw new BadRequestException("One or more labels do not exist in this workspace");
+        }
+
+        issue.replaceLabels(new HashSet<>(found));
+        issueRepository.flush();
+        return toResponse(issue, project);
+    }
+
+    @Transactional
     public void delete(UUID actorId, UUID workspaceId, UUID projectId, long number) {
         access.requireRole(workspaceId, actorId, WorkspaceRole.ADMIN);
         findWritableProject(workspaceId, projectId);
@@ -193,25 +226,45 @@ public class IssueService {
         return toResponses(List.of(issue), project).get(0);
     }
 
-    /** Loads all reporters and assignees of the page with a single query. */
+    /** Loads the reporters, assignees and labels of a whole page with one query each. */
     private List<IssueResponse> toResponses(List<Issue> issues, Project project) {
+        if (issues.isEmpty()) {
+            return List.of();
+        }
+
         Set<UUID> userIds = new HashSet<>();
+        List<UUID> issueIds = new ArrayList<>();
         for (Issue issue : issues) {
+            issueIds.add(issue.getId());
             userIds.add(issue.getReporterId());
             if (issue.getAssigneeId() != null) {
                 userIds.add(issue.getAssigneeId());
             }
         }
+
         Map<UUID, UserSummary> users = userRepository.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, UserSummary::from));
+        Map<UUID, List<LabelResponse>> labels = loadLabels(issueIds);
 
         return issues.stream()
                 .map(issue -> IssueResponse.of(
                         issue,
                         project.getProjectKey(),
                         users.get(issue.getReporterId()),
-                        issue.getAssigneeId() == null ? null : users.get(issue.getAssigneeId())))
+                        issue.getAssigneeId() == null ? null : users.get(issue.getAssigneeId()),
+                        labels.getOrDefault(issue.getId(), List.of())))
                 .toList();
+    }
+
+    private Map<UUID, List<LabelResponse>> loadLabels(List<UUID> issueIds) {
+        Map<UUID, List<LabelResponse>> byIssue = new HashMap<>();
+        for (Object[] row : issueRepository.findLabelRows(issueIds)) {
+            byIssue.computeIfAbsent((UUID) row[0], key -> new ArrayList<>())
+                    .add(LabelResponse.from((Label) row[1]));
+        }
+        Comparator<LabelResponse> byName = Comparator.comparing(label -> label.name().toLowerCase(Locale.ROOT));
+        byIssue.values().forEach(list -> list.sort(byName));
+        return byIssue;
     }
 
     private String clean(String text) {

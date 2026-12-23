@@ -1,5 +1,7 @@
 package com.sprintdesk.backend.issue;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +14,10 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
 
     @Query("select i from Issue i where i.projectId = :projectId and i.issueNumber = :number")
     Optional<Issue> findInProject(@Param("projectId") UUID projectId, @Param("number") long number);
+
+    /** One query for the labels of a whole page of issues. Rows are [issueId, label]. */
+    @Query("select i.id, l from Issue i join i.labels l where i.id in :ids")
+    List<Object[]> findLabelRows(@Param("ids") Collection<UUID> ids);
 
     /** Used when a member leaves or is removed: their issues become unassigned. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

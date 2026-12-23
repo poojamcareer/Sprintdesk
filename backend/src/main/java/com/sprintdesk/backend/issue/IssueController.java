@@ -21,6 +21,7 @@ import com.sprintdesk.backend.issue.dto.AssignIssueRequest;
 import com.sprintdesk.backend.issue.dto.ChangeStatusRequest;
 import com.sprintdesk.backend.issue.dto.CreateIssueRequest;
 import com.sprintdesk.backend.issue.dto.IssueResponse;
+import com.sprintdesk.backend.issue.dto.SetLabelsRequest;
 import com.sprintdesk.backend.issue.dto.UpdateIssueRequest;
 import com.sprintdesk.backend.security.AuthenticatedUser;
 
@@ -54,12 +55,13 @@ public class IssueController {
                                             @RequestParam(required = false) IssueType type,
                                             @RequestParam(required = false) UUID assigneeId,
                                             @RequestParam(defaultValue = "false") boolean unassigned,
+                                            @RequestParam(required = false) UUID labelId,
                                             @RequestParam(required = false) String q,
                                             @RequestParam(defaultValue = "0") int page,
                                             @RequestParam(defaultValue = "20") int size,
                                             @RequestParam(defaultValue = "number") String sort,
                                             @RequestParam(defaultValue = "desc") String direction) {
-        IssueFilter filter = new IssueFilter(status, priority, type, assigneeId, unassigned, q);
+        IssueFilter filter = new IssueFilter(status, priority, type, assigneeId, unassigned, labelId, q);
         return issueService.list(principal.id(), workspaceId, projectId, filter, page, size, sort, direction);
     }
 
@@ -96,6 +98,15 @@ public class IssueController {
                                 @PathVariable long number,
                                 @RequestBody AssignIssueRequest request) {
         return issueService.assign(principal.id(), workspaceId, projectId, number, request);
+    }
+
+    @PutMapping("/{number}/labels")
+    public IssueResponse setLabels(@AuthenticationPrincipal AuthenticatedUser principal,
+                                   @PathVariable UUID workspaceId,
+                                   @PathVariable UUID projectId,
+                                   @PathVariable long number,
+                                   @Valid @RequestBody SetLabelsRequest request) {
+        return issueService.setLabels(principal.id(), workspaceId, projectId, number, request);
     }
 
     @DeleteMapping("/{number}")

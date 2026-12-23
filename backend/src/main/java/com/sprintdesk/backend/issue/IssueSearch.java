@@ -53,6 +53,10 @@ public class IssueSearch {
             where.append(" and i.assigneeId = :assigneeId");
             params.put("assigneeId", filter.assigneeId());
         }
+        if (filter.labelId() != null) {
+            where.append(" and i.id in (select x.id from Issue x join x.labels l where l.id = :labelId)");
+            params.put("labelId", filter.labelId());
+        }
         if (filter.text() != null && !filter.text().isBlank()) {
             where.append(" and (lower(i.title) like :q escape '!' or lower(i.description) like :q escape '!')");
             params.put("q", "%" + escapeLike(filter.text().trim().toLowerCase(Locale.ROOT)) + "%");
