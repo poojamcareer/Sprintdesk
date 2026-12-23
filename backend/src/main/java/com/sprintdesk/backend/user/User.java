@@ -62,6 +62,13 @@ public class User {
     void onUpdate() {
         this.updatedAt = Instant.now();
     }
+        public void updateFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public void changePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 
     public UUID getId() { return id; }
     public String getEmail() { return email; }
