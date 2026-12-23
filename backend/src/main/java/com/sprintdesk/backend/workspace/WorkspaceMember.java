@@ -39,6 +39,9 @@ public class WorkspaceMember {
 
     @Column(name = "joined_at", nullable = false, updatable = false)
     private Instant joinedAt = Instant.now();
+        public void changeRole(WorkspaceRole role) {
+        this.role = role;
+    }
 
     protected WorkspaceMember() {
         // required by JPA

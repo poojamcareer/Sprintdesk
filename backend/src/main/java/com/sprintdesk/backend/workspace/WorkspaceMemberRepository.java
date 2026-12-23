@@ -33,4 +33,10 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
             order by m.joinedAt
             """)
     List<WorkspaceMember> findAllByWorkspaceId(@Param("workspaceId") UUID workspaceId);
+        @Query("""
+            select count(m) > 0 from WorkspaceMember m
+            where m.workspace.id = :workspaceId and m.user.email = :email
+            """)
+    boolean existsByWorkspaceIdAndEmail(@Param("workspaceId") UUID workspaceId,
+                                        @Param("email") String email);
 }

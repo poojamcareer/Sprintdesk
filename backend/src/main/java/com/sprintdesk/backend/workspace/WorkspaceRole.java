@@ -16,4 +16,7 @@ public enum WorkspaceRole {
     public boolean isAtLeast(WorkspaceRole other) {
         return this.rank >= other.rank;
     }
+        public boolean outranks(WorkspaceRole other) {
+        return this.rank > other.rank;
+    }
 }
