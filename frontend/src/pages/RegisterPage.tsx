@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError, getErrorMessage } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { AuthCard } from '../components/AuthCard'
@@ -11,6 +11,7 @@ import { inputClass, primaryButtonClass } from '../components/styles'
 export function RegisterPage() {
   const { status, register } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -18,11 +19,13 @@ export function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
 
+  const from = (location.state as { from?: string } | null)?.from ?? '/'
+
   if (status === 'loading') {
     return <FullPageMessage text="Loading…" />
   }
   if (status === 'authenticated') {
-    return <Navigate to="/" replace />
+    return <Navigate to={from} replace />
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -32,7 +35,7 @@ export function RegisterPage() {
     setSubmitting(true)
     try {
       await register(fullName.trim(), email.trim(), password)
-      navigate('/', { replace: true })
+      navigate(from, { replace: true })
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fieldErrors).length > 0) {
         setFieldErrors(err.fieldErrors)
@@ -49,7 +52,7 @@ export function RegisterPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+          <Link to="/login" state={location.state} className="font-medium text-indigo-600 hover:underline">
             Log in
           </Link>
         </>

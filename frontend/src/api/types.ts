@@ -22,3 +22,38 @@ export interface Workspace {
   myRole: WorkspaceRole
   createdAt: string
 }
+
+export interface Member {
+  userId: string
+  email: string
+  fullName: string
+  role: WorkspaceRole
+  joinedAt: string
+}
+
+export interface Project {
+  id: string
+  workspaceId: string
+  key: string
+  name: string
+  description?: string | null
+  archived: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED'
+
+export interface Invitation {
+  id: string
+  email: string
+  role: WorkspaceRole
+  status: InvitationStatus
+  expiresAt: string
+  createdAt: string
+}
+
+export interface InvitationCreated {
+  invitation: Invitation
+  inviteToken: string
+}
