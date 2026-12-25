@@ -6,9 +6,9 @@ import { useWorkspace } from './workspace/useWorkspace'
 const tabs = [
   { to: 'projects', label: 'Projects' },
   { to: 'members', label: 'Members' },
+  { to: 'labels', label: 'Labels' },
   { to: 'settings', label: 'Settings' },
 ]
-
 export function WorkspacePage() {
   const { workspaceId = '' } = useParams()
   const workspace = useWorkspace(workspaceId)

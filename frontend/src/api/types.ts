@@ -57,3 +57,54 @@ export interface InvitationCreated {
   invitation: Invitation
   inviteToken: string
 }
+
+export type IssueStatus = 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE'
+export type IssuePriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+export type IssueType = 'TASK' | 'BUG' | 'STORY' | 'FEATURE'
+
+export interface UserSummary {
+  id: string
+  fullName: string
+  email: string
+}
+
+export interface Label {
+  id: string
+  name: string
+  color: string
+}
+
+export interface Issue {
+  id: string
+  key: string
+  number: number
+  projectId: string
+  title: string
+  description?: string | null
+  type: IssueType
+  priority: IssuePriority
+  status: IssueStatus
+  assignee?: UserSummary | null
+  reporter: UserSummary
+  labels: Label[]
+  dueDate?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface IssueComment {
+  id: string
+  body: string
+  author: UserSummary
+  edited: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Page<T> {
+  content: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+} 

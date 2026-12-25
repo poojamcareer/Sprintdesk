@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { ApiError, getErrorMessage } from '../../api/client'
 import { archiveProject, createProject, deleteProject, listProjects, unarchiveProject } from '../../api/projects'
 import type { Project } from '../../api/types'
@@ -75,7 +75,14 @@ export function ProjectsTab() {
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-700">
                       {project.key}
                     </span>
-                    <h3 className="truncate font-semibold">{project.name}</h3>
+                                        <h3 className="truncate font-semibold">
+                      <Link
+                        to={`/w/${workspaceId}/projects/${project.id}`}
+                        className="hover:text-indigo-600 hover:underline"
+                      >
+                        {project.name}
+                      </Link>
+                    </h3>
                     {project.archived && (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
                         Archived

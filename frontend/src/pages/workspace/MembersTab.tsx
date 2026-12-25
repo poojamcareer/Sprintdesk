@@ -68,11 +68,12 @@ export function MembersTab() {
                         aria-label={`Role of ${member.fullName}`}
                         value={member.role}
                         disabled={action.isPending}
-                        onChange={(event) =>
-                          action.mutate(() =>
-                            changeMemberRole(workspaceId, member.userId, event.target.value as WorkspaceRole),
-                          )
-                        }
+                         onChange={(event) => {
+                          // Read the value now: a controlled <select> snaps back to its old value
+                          // as soon as this handler returns, before the request is built.
+                          const newRole = event.target.value as WorkspaceRole
+                          action.mutate(() => changeMemberRole(workspaceId, member.userId, newRole))
+                        }}
                         className={selectClass}
                       >
                         {assignable.map((role) => (

@@ -7,6 +7,7 @@ import { AuthCard } from '../components/AuthCard'
 import { Field } from '../components/Field'
 import { FullPageMessage } from '../components/FullPageMessage'
 import { inputClass, primaryButtonClass } from '../components/styles'
+import { PasswordInput } from '../components/PasswordInput'
 
 export function LoginPage() {
   const { status, login } = useAuth()
@@ -69,14 +70,12 @@ export function LoginPage() {
           />
         </Field>
         <Field label="Password" htmlFor="password">
-          <input
+        <PasswordInput
             id="password"
-            type="password"
             autoComplete="current-password"
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className={inputClass}
           />
         </Field>
         <button type="submit" disabled={submitting} className={`${primaryButtonClass} w-full`}>

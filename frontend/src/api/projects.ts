@@ -13,6 +13,10 @@ export function listProjects(workspaceId: string, archived: boolean) {
   return api<Project[]>(base(workspaceId), { params: { archived } })
 }
 
+export function getProject(workspaceId: string, projectId: string) {
+  return api<Project>(`${base(workspaceId)}/${projectId}`)
+}
+
 export function createProject(workspaceId: string, project: NewProject) {
   return api<Project>(base(workspaceId), { method: 'POST', body: project })
 }

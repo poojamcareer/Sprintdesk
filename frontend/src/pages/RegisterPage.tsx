@@ -7,6 +7,7 @@ import { AuthCard } from '../components/AuthCard'
 import { Field } from '../components/Field'
 import { FullPageMessage } from '../components/FullPageMessage'
 import { inputClass, primaryButtonClass } from '../components/styles'
+import { PasswordInput } from '../components/PasswordInput'
 
 export function RegisterPage() {
   const { status, register } = useAuth()
@@ -88,16 +89,14 @@ export function RegisterPage() {
           />
         </Field>
         <Field label="Password (8 to 72 characters)" htmlFor="password" error={fieldErrors.password}>
-          <input
+         <PasswordInput
             id="password"
-            type="password"
             autoComplete="new-password"
             required
             minLength={8}
             maxLength={72}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className={inputClass}
           />
         </Field>
         <button type="submit" disabled={submitting} className={`${primaryButtonClass} w-full`}>
