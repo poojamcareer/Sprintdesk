@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
 import { AcceptInvitePage } from './pages/AcceptInvitePage'
+import { BoardPage } from './pages/BoardPage'
 import { IssuePage } from './pages/IssuePage'
 import { LoginPage } from './pages/LoginPage'
 import { ProjectPage } from './pages/ProjectPage'
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="settings" element={<SettingsTab />} />
           </Route>
           <Route path="w/:workspaceId/projects/:projectId" element={<ProjectPage />} />
+          <Route path="w/:workspaceId/projects/:projectId/board" element={<BoardPage />} />
           <Route path="w/:workspaceId/projects/:projectId/issues/:number" element={<IssuePage />} />
         </Route>
       </Route>

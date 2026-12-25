@@ -15,6 +15,7 @@ import { CreateIssueForm } from './project/CreateIssueForm'
 import { IssueFilters } from './project/IssueFilters'
 import { parseIssueQuery } from './project/issueQuery'
 import { useWorkspace } from './workspace/useWorkspace'
+import { ProjectViewTabs } from '../components/ProjectViewTabs'
 
 const filterKeys = ['status', 'priority', 'type', 'assignee', 'label', 'q']
 
@@ -108,6 +109,7 @@ export function ProjectPage() {
           This project is archived, so its issues are read-only.
         </p>
       )}
+            <ProjectViewTabs workspaceId={workspaceId} projectId={projectId} />
 
       {creating && canWrite && (
         <CreateIssueForm

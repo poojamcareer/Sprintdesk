@@ -11,6 +11,7 @@ import {
 } from '../../lib/issueMeta'
 import { sortOptions } from './issueQuery'
 
+
 interface IssueFiltersProps {
   params: URLSearchParams
   members: Member[]
@@ -125,7 +126,7 @@ interface FilterSelectProps {
   children: ReactNode
 }
 
-function FilterSelect({ label, value, onChange, children }: FilterSelectProps) {
+export function FilterSelect({ label, value, onChange, children }: FilterSelectProps) {
   return (
     <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
       {label}
