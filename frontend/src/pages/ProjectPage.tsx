@@ -15,7 +15,7 @@ import { CreateIssueForm } from './project/CreateIssueForm'
 import { IssueFilters } from './project/IssueFilters'
 import { parseIssueQuery } from './project/issueQuery'
 import { useWorkspace } from './workspace/useWorkspace'
-import { ProjectViewTabs } from '../components/ProjectViewTabs'
+import { ProjectViewTabs } from '../components/ProjectViewTabs.tsx'
 
 const filterKeys = ['status', 'priority', 'type', 'assignee', 'label', 'q']
 

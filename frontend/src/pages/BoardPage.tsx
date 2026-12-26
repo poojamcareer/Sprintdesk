@@ -1,9 +1,9 @@
 import { DragDropProvider, DragOverlay } from '@dnd-kit/react'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { getErrorMessage } from '../api/client'
-import { changeIssueStatus, listIssues } from '../api/issues'
-import type { Issue, IssueStatus, Page } from '../api/types'
+import { listIssues } from '../api/issues'
+import type { Issue, IssueStatus } from '../api/types'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { ProjectViewTabs } from '../components/ProjectViewTabs'
 import { issueStatuses } from '../lib/issueMeta'
@@ -12,19 +12,14 @@ import { atLeast } from '../lib/roles'
 import { IssueCardBody } from './board/BoardCard'
 import { BoardColumn } from './board/BoardColumn'
 import { BoardFilters } from './board/BoardFilters'
+import { useMoveIssue } from './board/useMoveIssue'
 import { useWorkspace } from './workspace/useWorkspace'
 
 const BOARD_LIMIT = 100
 
-interface MoveRequest {
-  number: number
-  status: IssueStatus
-}
-
 export function BoardPage() {
   const { workspaceId = '', projectId = '' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
-  const queryClient = useQueryClient()
 
   const workspace = useWorkspace(workspaceId)
   const project = useProject(workspaceId, projectId)
@@ -56,37 +51,7 @@ export function BoardPage() {
     enabled: project.isSuccess,
   })
 
-  const move = useMutation({
-    mutationFn: ({ number, status }: MoveRequest) =>
-      changeIssueStatus(workspaceId, projectId, number, status),
-
-    // 1. Before the request: take a snapshot, then move the card in the cache so the UI updates at once.
-    onMutate: async ({ number, status }) => {
-      await queryClient.cancelQueries({ queryKey: boardKey })
-      const previous = queryClient.getQueryData<Page<Issue>>(boardKey)
-      queryClient.setQueryData<Page<Issue>>(boardKey, (current) =>
-        current
-          ? {
-              ...current,
-              content: current.content.map((issue) =>
-                issue.number === number ? { ...issue, status } : issue,
-              ),
-            }
-          : current,
-      )
-      return { previous }
-    },
-
-    // 2. If the server refused: put the snapshot back, so the card jumps to where it was.
-    onError: (_error, _request, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(boardKey, context.previous)
-      }
-    },
-
-    // 3. Either way: reload from the server so the board shows the truth.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['issues', workspaceId, projectId] }),
-  })
+  const move = useMoveIssue(workspaceId, projectId, boardKey)
 
   function updateParams(changes: Record<string, string | undefined>) {
     setSearchParams((previous) => {

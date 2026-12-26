@@ -79,7 +79,7 @@ function RenameForm({ workspace }: { workspace: Workspace }) {
           {rename.isPending ? 'Saving…' : 'Save'}
         </button>
       </form>
-      {rename.isSuccess && <p className="mt-2 text-sm text-emerald-600">Saved.</p>}
+            {rename.isSuccess && <p role="status" className="mt-2 text-sm text-emerald-600">Saved.</p>}
       <ErrorMessage error={rename.error} />
     </section>
   )

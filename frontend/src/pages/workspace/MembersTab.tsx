@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -68,9 +69,7 @@ export function MembersTab() {
                         aria-label={`Role of ${member.fullName}`}
                         value={member.role}
                         disabled={action.isPending}
-                         onChange={(event) => {
-                          // Read the value now: a controlled <select> snaps back to its old value
-                          // as soon as this handler returns, before the request is built.
+                        onChange={(event) => {
                           const newRole = event.target.value as WorkspaceRole
                           action.mutate(() => changeMemberRole(workspaceId, member.userId, newRole))
                         }}
@@ -238,7 +237,8 @@ function PendingInvitations({ workspaceId, myRole }: { workspaceId: string; myRo
       {invitations.isSuccess && invitations.data.length > 0 && (
         <ul className="mt-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white shadow-sm">
           {invitations.data.map((invitation) => {
-            const expired = new Date(invitation.expiresAt).getTime() < Date.now()
+            const expired = isExpired(invitation.expiresAt)
+
             return (
               <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
@@ -268,4 +268,8 @@ function PendingInvitations({ workspaceId, myRole }: { workspaceId: string; myRo
       <ErrorMessage error={action.error} />
     </div>
   )
+}
+
+function isExpired(expiresAt: string): boolean {
+  return new Date(expiresAt).getTime() < Date.now()
 }
