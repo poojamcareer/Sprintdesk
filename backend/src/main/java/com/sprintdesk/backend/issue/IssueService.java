@@ -27,6 +27,7 @@ import com.sprintdesk.backend.issue.dto.UpdateIssueRequest;
 import com.sprintdesk.backend.label.Label;
 import com.sprintdesk.backend.label.LabelRepository;
 import com.sprintdesk.backend.label.dto.LabelResponse;
+import com.sprintdesk.backend.notification.NotificationService;
 import com.sprintdesk.backend.project.Project;
 import com.sprintdesk.backend.project.ProjectRepository;
 import com.sprintdesk.backend.user.User;
@@ -50,6 +51,7 @@ public class IssueService {
     private final LabelRepository labelRepository;
     private final WorkspaceMemberRepository memberRepository;
     private final WorkspaceAccessService access;
+    private final NotificationService notifications;
 
     public IssueService(IssueRepository issueRepository,
                         IssueSearch issueSearch,
@@ -58,7 +60,8 @@ public class IssueService {
                         UserRepository userRepository,
                         LabelRepository labelRepository,
                         WorkspaceMemberRepository memberRepository,
-                        WorkspaceAccessService access) {
+                        WorkspaceAccessService access,
+                        NotificationService notifications) {
         this.issueRepository = issueRepository;
         this.issueSearch = issueSearch;
         this.numberGenerator = numberGenerator;
@@ -67,6 +70,7 @@ public class IssueService {
         this.labelRepository = labelRepository;
         this.memberRepository = memberRepository;
         this.access = access;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -90,6 +94,9 @@ public class IssueService {
                 actorId,
                 request.dueDate()));
 
+        if (assigneeId != null) {
+            notifications.issueAssigned(issue, project, actorId, assigneeId);
+        }
         return toResponse(issue, project);
     }
 
@@ -147,7 +154,11 @@ public class IssueService {
         Project project = findWritableProject(workspaceId, projectId);
         Issue issue = findIssue(projectId, number);
 
+        IssueStatus previous = issue.getStatus();
         issue.changeStatus(request.status());
+        if (previous != issue.getStatus()) {
+            notifications.statusChanged(issue, project, actorId);
+        }
         return toResponse(issue, project);
     }
 
@@ -158,7 +169,12 @@ public class IssueService {
         Project project = findWritableProject(workspaceId, projectId);
         Issue issue = findIssue(projectId, number);
 
-        issue.assignTo(validateAssignee(workspaceId, request.assigneeId()));
+        UUID previous = issue.getAssigneeId();
+        UUID next = validateAssignee(workspaceId, request.assigneeId());
+        issue.assignTo(next);
+        if (next != null && !next.equals(previous)) {
+            notifications.issueAssigned(issue, project, actorId, next);
+        }
         return toResponse(issue, project);
     }
 

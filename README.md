@@ -23,6 +23,7 @@ A multi-tenant project and issue tracker inspired by Jira, built to practise pro
 - **Comments and labels:** author-only editing, admin moderation, workspace-level labels with colours
 - **Kanban board:** drag and drop between columns with optimistic updates that roll back if the server refuses
 - **Real-time collaboration:** changes appear live for teammates over WebSocket and STOMP, delivered per user to current workspace members only
+- **Notifications:** an in-app inbox with a live unread badge for assignments, comments and status changes on issues you report or work on
 
 ## Tech stack
 
@@ -132,6 +133,15 @@ cd frontend; npm test         # unit and component tests with Vitest
 
 Backend tests include tenant-isolation checks for every feature, a concurrency test that creates issues in parallel and verifies no duplicate numbers, and token-rotation tests.
 ## Real-time design
+### Notification rules
+
+| Event | Who is notified |
+|---|---|
+| Issue assigned (on creation or later) | The new assignee |
+| Status changed | The reporter and the assignee |
+| Comment added | The reporter and the assignee |
+
+Never the person who did it, never twice for the same person, and only people who are currently members of the workspace. Notifications are saved in the same database transaction as the change, and the live signal is sent only after the commit. The inbox shows only notifications from workspaces you are still a member of.
 
 ```mermaid
 sequenceDiagram
@@ -163,11 +173,12 @@ sequenceDiagram
 - The in-memory message broker works for a single server instance; several instances would need an external broker
 - An open socket keeps the identity it connected with until it reconnects (events still reach only current workspace members)
 - WebSocket heartbeats are not enabled yet (to be added with deployment behind a proxy)
+- Notifications have no @mentions, no email delivery, no per-user preferences and no automatic cleanup of old ones
 
 ## Roadmap
 
 - [✔️] Real-time updates over WebSocket and STOMP
-- [ ] Activity log and in-app notifications
+- [✔️ ] Activity log and in-app notifications
 - [ ] Redis caching and rate limiting, RabbitMQ for background notifications
 - [ ] OpenAPI documentation
 - [ ] Docker, CI/CD with GitHub Actions, and deployment

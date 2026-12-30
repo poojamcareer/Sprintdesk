@@ -3,6 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import { useRealtime } from '../realtime/useRealtime'
 import type { RealtimeStatus } from '../realtime/useRealtime'
 import { secondaryButtonClass } from './styles'
+import { NotificationBell } from './NotificationBell'
 
 const statusText: Record<RealtimeStatus, string> = {
   connecting: 'Connecting…',
@@ -38,6 +39,7 @@ export function AppLayout() {
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dotClass[realtime]}`} />
               {statusText[realtime]}
             </span>
+            <NotificationBell />
             <span className="text-slate-600">{user?.fullName}</span>
             <button type="button" onClick={() => void logout()} className={secondaryButtonClass}>
               Log out

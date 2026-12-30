@@ -108,3 +108,19 @@ export interface Page<T> {
   totalElements: number
   totalPages: number
 } 
+export type NotificationType = 'ISSUE_ASSIGNED' | 'STATUS_CHANGED' | 'COMMENT_ADDED'
+
+export interface AppNotification {
+  id: string
+  type: NotificationType
+  detail?: string | null
+  workspaceId: string
+  workspaceName: string
+  projectId: string
+  issueNumber: number
+  issueKey: string
+  issueTitle: string
+  actor?: UserSummary | null
+  read: boolean
+  createdAt: string
+}

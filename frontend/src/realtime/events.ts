@@ -14,6 +14,7 @@ export const eventTypes = [
   'COMMENT_DELETED',
   'MEMBERS_CHANGED',
   'LABELS_CHANGED',
+  'NOTIFICATION_CREATED',
 ] as const
 
 export type RealtimeEventType = (typeof eventTypes)[number]
@@ -79,6 +80,9 @@ export function queryKeysFor(event: RealtimeEvent): QueryKey[] {
       if (project && number) {
         keys.push(['issue', workspace, project, number])
       }
+      if (event.type === 'ISSUE_DELETED') {
+        keys.push(['notifications']) // the issue's notifications are deleted with it
+      }
       return keys
     }
     case 'COMMENT_ADDED':
@@ -88,10 +92,19 @@ export function queryKeysFor(event: RealtimeEvent): QueryKey[] {
     case 'PROJECT_CHANGED':
       return [['projects', workspace], ['project', workspace]]
     case 'MEMBERS_CHANGED':
-      return [['members', workspace], ['invitations', workspace], ['workspace', workspace], ['workspaces']]
+      // Losing or gaining a workspace changes which notifications you may see.
+      return [
+        ['members', workspace],
+        ['invitations', workspace],
+        ['workspace', workspace],
+        ['workspaces'],
+        ['notifications'],
+      ]
     case 'LABELS_CHANGED':
       return [['labels', workspace], ['issues', workspace], ['issue', workspace]]
     case 'WORKSPACE_CHANGED':
-      return [['workspace', workspace], ['workspaces']]
+      return [['workspace', workspace], ['workspaces'], ['notifications']]
+    case 'NOTIFICATION_CREATED':
+      return [['notifications']]
   }
 }

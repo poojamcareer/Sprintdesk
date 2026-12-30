@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
@@ -186,6 +187,30 @@ class RealtimeIntegrationTest {
         // sanity check: a successful write does arrive, so the silence above means something
         api.issue(owner, ws, project, "Allowed");
         assertThat(receive(ownerListener, 1).get(0)).contains("\"type\":\"ISSUE_CREATED\"");
+    }
+        @Test
+    void assignedPerson_getsALiveNotificationSignal_bystandersDoNot() throws Exception {
+        TestUser owner = api.newUser();
+        TestUser assignee = api.newUser();
+        TestUser bystander = api.newUser();
+        String ws = api.workspace(owner, "Live Notifications");
+        api.join(ws, owner, assignee, WorkspaceRole.MEMBER);
+        api.join(ws, owner, bystander, WorkspaceRole.MEMBER);
+        String project = api.project(owner, ws, "LN");
+        long number = api.issue(owner, ws, project, "Assign me");
+        Listener assigneeListener = connect(assignee);
+        Listener bystanderListener = connect(bystander);
+
+        api.perform(put(TestApi.issuesPath(ws, project) + "/" + number + "/assignee"), owner,
+                "{\"assigneeId\":\"" + api.userId(assignee) + "\"}").andExpect(status().isOk());
+
+        List<String> assigneeEvents = receive(assigneeListener, 2);
+        assertThat(assigneeEvents).anyMatch(e -> e.contains("\"type\":\"ISSUE_ASSIGNED\""));
+        assertThat(assigneeEvents).anyMatch(e -> e.contains("\"type\":\"NOTIFICATION_CREATED\""));
+
+        // the bystander hears that the issue changed (the 6.1 signal), but gets no notification signal
+        assertThat(receive(bystanderListener, 1).get(0)).contains("\"type\":\"ISSUE_ASSIGNED\"");
+        assertNothingArrives(bystanderListener);
     }
 
     // ---------- what clients may not do ----------

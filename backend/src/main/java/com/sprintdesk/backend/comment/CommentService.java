@@ -21,6 +21,7 @@ import com.sprintdesk.backend.common.PageResponse;
 import com.sprintdesk.backend.common.ResourceNotFoundException;
 import com.sprintdesk.backend.issue.Issue;
 import com.sprintdesk.backend.issue.IssueRepository;
+import com.sprintdesk.backend.notification.NotificationService;
 import com.sprintdesk.backend.project.Project;
 import com.sprintdesk.backend.project.ProjectRepository;
 import com.sprintdesk.backend.user.User;
@@ -41,26 +42,30 @@ public class CommentService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final WorkspaceAccessService access;
+    private final NotificationService notifications;
 
     public CommentService(CommentRepository commentRepository,
                           IssueRepository issueRepository,
                           ProjectRepository projectRepository,
                           UserRepository userRepository,
-                          WorkspaceAccessService access) {
+                          WorkspaceAccessService access,
+                          NotificationService notifications) {
         this.commentRepository = commentRepository;
         this.issueRepository = issueRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.access = access;
+        this.notifications = notifications;
     }
 
     @Transactional
     public CommentResponse add(UUID actorId, UUID workspaceId, UUID projectId, long number, CommentRequest request) {
         access.requireRole(workspaceId, actorId, WorkspaceRole.MEMBER);
-        findWritableProject(workspaceId, projectId);
+        Project project = findWritableProject(workspaceId, projectId);
         Issue issue = findIssue(projectId, number);
 
         Comment comment = commentRepository.save(new Comment(issue.getId(), actorId, request.body().trim()));
+        notifications.commentAdded(issue, project, actorId);
         return toResponses(List.of(comment)).get(0);
     }
 

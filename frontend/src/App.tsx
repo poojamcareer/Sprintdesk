@@ -15,6 +15,7 @@ import { LabelsTab } from './pages/workspace/LabelsTab'
 import { MembersTab } from './pages/workspace/MembersTab'
 import { ProjectsTab } from './pages/workspace/ProjectsTab'
 import { SettingsTab } from './pages/workspace/SettingsTab'
+import { NotificationsPage } from './pages/NotificationsPage'
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route index element={<Titled title="Workspaces"><WorkspacesPage /></Titled>} />
+                    <Route path="notifications" element={<Titled title="Notifications"><NotificationsPage /></Titled>} />
           <Route path="w/:workspaceId" element={<Titled title="Workspace"><WorkspacePage /></Titled>}>
             <Route index element={<Navigate to="projects" replace />} />
             <Route path="projects" element={<ProjectsTab />} />

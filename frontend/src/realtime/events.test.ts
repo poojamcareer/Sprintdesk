@@ -29,6 +29,19 @@ describe('parseRealtimeEvent', () => {
 })
 
 describe('queryKeysFor', () => {
+      it('refreshes the notification list and badge when a notification arrives', () => {
+    const keys = queryKeysFor(event('NOTIFICATION_CREATED'))
+    expect(keys).toEqual([['notifications']])
+
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['notifications', 'unread-count'], { count: 1 })
+    queryClient.setQueryData(['notifications', 'list', false, 0], {})
+    for (const queryKey of keys) {
+      void queryClient.invalidateQueries({ queryKey })
+    }
+    expect(queryClient.getQueryState(['notifications', 'unread-count'])?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(['notifications', 'list', false, 0])?.isInvalidated).toBe(true)
+  })
   it('refreshes the issue list and the issue itself for a status change', () => {
     expect(queryKeysFor(event('ISSUE_STATUS_CHANGED'))).toEqual([
       ['issues', 'w1', 'p1'],

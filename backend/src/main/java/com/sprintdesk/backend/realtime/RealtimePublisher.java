@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import com.sprintdesk.backend.workspace.WorkspaceMemberRepository;
 
-/** Sends an event to each person who is a member of the workspace at this moment. */
 @Service
 public class RealtimePublisher {
 
@@ -28,10 +27,15 @@ public class RealtimePublisher {
         return new LinkedHashSet<>(memberRepository.findUserIdsByWorkspaceId(workspaceId));
     }
 
-    /** extraRecipients are people who just stopped being members but must still hear about it. */
+    /** Sends to every current member, plus people who just stopped being members but must still hear about it. */
     public void publish(RealtimeEvent event, Collection<UUID> extraRecipients) {
         Set<UUID> recipients = membersOf(event.workspaceId());
         recipients.addAll(extraRecipients);
+        publishTo(event, recipients);
+    }
+
+    /** Sends to exactly these people. The caller must already have checked that they may see the event. */
+    public void publishTo(RealtimeEvent event, Collection<UUID> recipients) {
         for (UUID userId : recipients) {
             messagingTemplate.convertAndSendToUser(userId.toString(), USER_QUEUE, event);
         }
