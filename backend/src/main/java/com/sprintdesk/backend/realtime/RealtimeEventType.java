@@ -1,0 +1,17 @@
+package com.sprintdesk.backend.realtime;
+
+public enum RealtimeEventType {
+    WORKSPACE_CHANGED,
+    PROJECT_CHANGED,
+    ISSUE_CREATED,
+    ISSUE_UPDATED,
+    ISSUE_STATUS_CHANGED,
+    ISSUE_ASSIGNED,
+    ISSUE_LABELS_CHANGED,
+    ISSUE_DELETED,
+    COMMENT_ADDED,
+    COMMENT_UPDATED,
+    COMMENT_DELETED,
+    MEMBERS_CHANGED,
+    LABELS_CHANGED
+}

@@ -4,6 +4,7 @@ A multi-tenant project and issue tracker inspired by Jira, built to practise pro
 
 > **Status:** work in progress. The core product (auth, workspaces, projects, issues, comments, labels, Kanban board) is working and tested. Real-time updates, caching, background jobs, Docker, CI/CD and deployment are planned (see [Roadmap](#roadmap)).
 
+
 ## Screenshots
 
 | Projects | Issue list |
@@ -21,6 +22,7 @@ A multi-tenant project and issue tracker inspired by Jira, built to practise pro
 - **Issues:** project-scoped keys like `WEB-12`, type, priority, status, assignee, due date; filters, case-insensitive search, sorting and pagination
 - **Comments and labels:** author-only editing, admin moderation, workspace-level labels with colours
 - **Kanban board:** drag and drop between columns with optimistic updates that roll back if the server refuses
+- **Real-time collaboration:** changes appear live for teammates over WebSocket and STOMP, delivered per user to current workspace members only
 
 ## Tech stack
 
@@ -129,6 +131,28 @@ cd frontend; npm test         # unit and component tests with Vitest
 ```
 
 Backend tests include tenant-isolation checks for every feature, a concurrency test that creates issues in parallel and verifies no duplicate numbers, and token-rotation tests.
+## Real-time design
+
+```mermaid
+sequenceDiagram
+    participant A as Alice (browser)
+    participant API as REST API
+    participant DB as PostgreSQL
+    participant WS as WebSocket (STOMP)
+    participant B as Bob (browser)
+    A->>API: PATCH issue status
+    API->>DB: commit
+    API-->>A: 200 OK
+    API->>WS: event (ids only) for each current member
+    WS-->>B: /user/queue/events
+    B->>API: refetch the board (authorized per request)
+```
+
+- The JWT travels in the STOMP `CONNECT` frame, and the connection is refused without a valid token
+- Events go to **per-user queues**, never to shared topics, and recipients are computed from the database when the event is sent, so removed members stop receiving immediately
+- Events are **signals that carry ids only**. Clients re-read data through REST, which re-checks permissions
+- Client `SEND` frames are rejected and clients may only subscribe to their own queue
+- Events are published only after a write request succeeds, so a failed request announces nothing
 
 ## Known limitations
 
@@ -136,10 +160,13 @@ Backend tests include tenant-isolation checks for every feature, a concurrency t
 - Cards cannot be reordered within a column (that needs a persisted position)
 - The board shows at most 100 issues (the API page limit)
 - Two browser tabs refreshing at the same instant can end the session, which is the cost of strict refresh-token reuse detection
+- The in-memory message broker works for a single server instance; several instances would need an external broker
+- An open socket keeps the identity it connected with until it reconnects (events still reach only current workspace members)
+- WebSocket heartbeats are not enabled yet (to be added with deployment behind a proxy)
 
 ## Roadmap
 
-- [ ] Real-time updates over WebSocket and STOMP
+- [✔️] Real-time updates over WebSocket and STOMP
 - [ ] Activity log and in-app notifications
 - [ ] Redis caching and rate limiting, RabbitMQ for background notifications
 - [ ] OpenAPI documentation

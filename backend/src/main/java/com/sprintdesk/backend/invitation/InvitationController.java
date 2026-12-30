@@ -22,6 +22,9 @@ import com.sprintdesk.backend.security.AuthenticatedUser;
 import com.sprintdesk.backend.workspace.dto.WorkspaceResponse;
 
 import jakarta.validation.Valid;
+import com.sprintdesk.backend.realtime.RealtimeEventInterceptor;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/api")
@@ -55,9 +58,12 @@ public class InvitationController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/invitations/accept")
+        @PostMapping("/invitations/accept")
     public WorkspaceResponse accept(@AuthenticationPrincipal AuthenticatedUser principal,
-                                    @Valid @RequestBody AcceptInvitationRequest request) {
-        return invitationService.accept(principal.id(), request);
+                                    @Valid @RequestBody AcceptInvitationRequest request,
+                                    HttpServletRequest httpRequest) {
+        WorkspaceResponse workspace = invitationService.accept(principal.id(), request);
+        httpRequest.setAttribute(RealtimeEventInterceptor.WORKSPACE_ATTRIBUTE, workspace.id());
+        return workspace;
     }
 }

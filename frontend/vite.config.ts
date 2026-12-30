@@ -9,7 +9,10 @@ export default defineConfig({
     port: 5173,
     proxy: {
       // The browser talks only to :5173. Vite forwards /api to Spring Boot.
+      // We run the backend on 8081 so it never clashes with your other project on 8080.
       '/api': 'http://localhost:8081',
+      // The WebSocket for real-time updates. ws: true lets the upgrade request through.
+      '/ws': { target: 'http://localhost:8081', ws: true },
     },
   },
   test: {

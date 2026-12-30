@@ -32,7 +32,7 @@ public class SecurityConfig {
             .sessionManagement(session ->
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/api/health", "/actuator/health/**", "/ws/**").permitAll()
                     .requestMatchers(HttpMethod.POST,
                             "/api/auth/register",
                             "/api/auth/login",
